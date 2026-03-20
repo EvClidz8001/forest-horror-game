@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Пауки. Лес. Ночь — Полная версия</title>
+    <style>
+        * { user-select: none; -webkit-user-select: none; }
+        body { margin: 0; overflow: hidden; font-family: 'Courier New', monospace; }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            text-shadow: 2px 2px 4px black;
+            background: rgba(0,0,0,0.85);
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            border-left: 4px solid #d4af37;
+            pointer-events: none;
+        }
+        .stat-row { margin: 5px 0; font-size: 16px; }
+        .stat-label { color: #aaa; }
+        .stat-value { color: #d4af37; font-weight: bold; }
+        #stress-bar {
+            width: 200px;
+            height: 12px;
+            background: #2a2a2a;
+            border: 1px solid #5a5a5a;
+            margin: 5px 0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        #stress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffaa44, #ff4444);
+            transition: width 0.2s;
+        }
+        #message {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0,0,0,0.9);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 18px;
+            z-index: 100;
+            display: none;
+            white-space: nowrap;
+            font-family: monospace;
+            border: 1px solid #d4af37;
+            pointer-events: none;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(255,255,255,0.6);
+            background: rgba(0,0,0,0.6);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 100;
+            font-family: monospace;
+            pointer-events: none;
+        }
+        #compass {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-family: monospace;
+            pointer-events: none;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            pointer-events: none;
+        }
+        #sprint-bar {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 8px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 4px;
+            z-index: 100;
+            display: none;
+        }
+        #sprint-fill { height: 100%; width: 100%; background: #d4af37; border-radius: 4px; transition: width 0.1s; }
+        .qte-panel {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            padding: 20px 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 150;
+            display: none;
+            border: 3px solid #ff4444;
+            animation: pulse 0.5s infinite;
+        }
+        .qte-key { font-size: 48px; font-weight: bold; color: #ffaa44; letter-spacing: 10px; }
+        .qte-timer { font-size: 24px; color: white; margin-top: 10px; }
+        @keyframes pulse {
+            0% { border-color: #ff4444; box-shadow: 0 0 10px rgba(255,68,68,0.5); }
+            100% { border-color: #ff8888; box-shadow: 0 0 20px rgba(255,68,68,0.8); }
+        }
+        .screech-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 300;
+            display: none;
+            pointer-events: none;
+            animation: flash 0.2s ease-out;
+        }
+        @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+        #pause-menu, #game-over-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            backdrop-filter: blur(8px);
+        }
+        .pause-content, .gameover-content {
+            text-align: center;
+            background: rgba(20,20,30,0.95);
+            padding: 40px 60px;
+            border-radius: 20px;
+            border: 2px solid #d4af37;
+        }
+        .gameover-content { border-color: #aa5555; }
+        .gameover-content h1 { color: #aa5555; }
+        .pause-content h1, .gameover-content h1 { font-size: 32px; margin-bottom: 30px; letter-spacing: 4px; }
+        button {
+            display: block;
+            width: 200px;
+            margin: 15px auto;
+            padding: 12px 24px;
+            background: #2a2a2a;
+            color: white;
+            border: 1px solid #d4af37;
+            border-radius: 8px;
+            font-size: 18px;
+            font-family: monospace;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover { background: #d4af37; color: black; transform: scale(1.02); }
+        .instruction {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            color: #888;
+            font-size: 12px;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div style="font-size: 12px; color: #d4af37; margin-bottom: 8px;">НОЧНОЙ ЛЕС</div>
+        <div class="stat-row">🧠 СТРЕСС: <span id="stress-value" class="stat-value">20</span>%</div>
+        <div id="stress-bar"><div id="stress-fill"></div></div>
+        <div class="stat-row">💎 ОСКОЛКИ: <span id="shards" class="stat-value">0</span>/5</div>
+        <div class="stat-row">📷 ФОТО: <span id="photos" class="stat-value">0</span>/3</div>
+        <div class="stat-row">📰 ГАЗЕТЫ: <span id="newspapers" class="stat-value">0</span>/3</div>
+        <div class="stat-row">✝️ КРЕСТ: <span id="cross" class="stat-value">НЕТ</span></div>
+    </div>
+    <div id="compass">🧭 <span id="direction">СЕВЕР</span></div>
+    <div id="message"></div>
+    <div id="controls">🖱️ КЛИКНИ ДЛЯ ЗАХВАТА МЫШИ<br>WASD - ДВИЖЕНИЕ | SHIFT - БЕГ | E - СБОР | ESC - ПАУЗА</div>
+    <div id="crosshair"></div>
+    <div id="sprint-bar"><div id="sprint-fill"></div></div>
+    <div class="qte-panel" id="qte-panel"><div class="qte-key" id="qte-key">E</div><div class="qte-timer" id="qte-timer">3.0</div></div>
+    <div class="screech-overlay" id="screech-overlay"></div>
+    <div class="instruction">🔍 Найди 5 осколков | ⛪ Церковь на северо-западе (-32, 27) | 👻 Паучиха появляется чаще</div>
+
+    <div id="pause-menu"><div class="pause-content"><h1>ПАУЗА</h1><button id="resume-btn">ПРОДОЛЖИТЬ</button><button id="restart-pause-btn">НАЧАТЬ ЗАНОВО</button></div></div>
+    <div id="game-over-menu"><div class="gameover-content"><h1 id="ending-title">КОНЕЦ</h1><p id="ending-description"></p><button id="play-again-btn">🔁 ИГРАТЬ СНОВА</button></div></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // ========== СЦЕНА ==========
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x03080f);
+        scene.fog = new THREE.FogExp2(0x03080f, 0.0035);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 250);
+        camera.position.set(0, 1.7, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        // ========== ОСВЕЩЕНИЕ ==========
+        const moonLight = new THREE.DirectionalLight(0x88aaff, 1.2);
+        moonLight.position.set(-15, 25, -10);
+        moonLight.castShadow = true;
+        scene.add(moonLight);
+        
+        const ambientLight = new THREE.AmbientLight(0x1a2a3a);
+        scene.add(ambientLight);
+        
+        const fillLight = new THREE.PointLight(0x4466aa, 0.3);
+        fillLight.position.set(0, 5, 0);
+        scene.add(fillLight);
+        
+        const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(1.5, 64, 64), new THREE.MeshStandardMaterial({ color: 0xfff5cc, emissive: 0x442200 }));
+        moonDisc.position.set(45, 32, -100);
+        scene.add(moonDisc);
+        
+        // Звезды
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 300;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 400;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 70 + 15;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 150 - 80;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12 })));
+        
+        // ========== ЗЕМЛЯ ==========
+        const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x1a3a1a, roughness: 0.9, metalness: 0.1 });
+        const groundGeometry = new THREE.PlaneGeometry(180, 180, 64, 64);
+        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.05;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.7 });
+        
+        // ========== ДЕРЕВЬЯ С КОЛЛИЗИЯМИ ==========
+        const treeCollisions = [];
+        
+        function createTree(x, z, sizeScale = 1) {
+            const group = new THREE.Group();
+            const height = 4.2 * sizeScale;
+            const trunkRadius = 0.5 * sizeScale;
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d3a1a, roughness: 0.8 });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkRadius, trunkRadius * 1.3, height, 6), trunkMat);
+            trunk.position.y = height / 2;
+            trunk.castShadow = true;
+            group.add(trunk);
+            
+            const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2a6a2a, roughness: 0.6 });
+            const foliage = new THREE.Mesh(new THREE.ConeGeometry(0.85 * sizeScale, 1.3 * sizeScale, 6), foliageMat);
+            foliage.position.y = height - 0.3;
+            foliage.castShadow = true;
+            group.add(foliage);
+            
+            const foliageTop = new THREE.Mesh(new THREE.ConeGeometry(0.65 * sizeScale, 1.0 * sizeScale, 6), foliageMat);
+            foliageTop.position.y = height + 0.2;
+            foliageTop.castShadow = true;
+            group.add(foliageTop);
+            
+            group.position.set(x, 0, z);
+            
+            // Сохраняем коллизию
+            treeCollisions.push({
+                x: x,
+                z: z,
+                radius: trunkRadius * 1.5
+            });
+            
+            return group;
+        }
+        
+        const forestRadius = 85;
+        for (let i = 0; i < 380; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 6 + Math.random() * (forestRadius - 4);
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            scene.add(createTree(x, z, 0.7 + Math.random() * 0.8));
+        }
+        
+        // ========== ХАБ С НАДГРОБИЕМ ==========
+        const hubGroup = new THREE.Group();
+        const hubStone = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 2.0), new THREE.MeshStandardMaterial({ color: 0x886666, roughness: 0.4 }));
+        hubStone.position.y = 0.25;
+        hubStone.castShadow = true;
+        hubGroup.add(hubStone);
+        
+        const hubCross = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.4, 0.2), new THREE.MeshStandardMaterial({ color: 0xaa8866 }));
+        hubCross.position.set(0, 1.0, 0);
+        hubCross.castShadow = true;
+        hubGroup.add(hubCross);
+        
+        const hubCrossBar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.15), new THREE.MeshStandardMaterial({ color: 0xaa8866 }));
+        hubCrossBar.position.set(0, 1.0, 0);
+        hubCrossBar.castShadow = true;
+        hubGroup.add(hubCrossBar);
+        
+        for (let i = 0; i < 6; i++) {
+            const angle = (i / 6) * Math.PI * 2;
+            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22), rockMat);
+            rock.position.set(Math.cos(angle) * 1.3, 0.1, Math.sin(angle) * 1.3);
+            rock.scale.set(1, 0.5 + Math.random() * 0.6, 1);
+            rock.castShadow = true;
+            hubGroup.add(rock);
+        }
+        hubGroup.position.set(0, 0, 0);
+        scene.add(hubGroup);
+        
+        // ========== МОГИЛЫ ==========
+        const wifeGrave = new THREE.Group();
+        const stoneW = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.3, 1.6), new THREE.MeshStandardMaterial({ color: 0x777777 }));
+        stoneW.position.y = 0.2;
+        wifeGrave.add(stoneW);
+        const crossW = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.2, 0.15), new THREE.MeshStandardMaterial({ color: 0xaa8866 }));
+        crossW.position.set(0, 0.9, 0);
+        wifeGrave.add(crossW);
+        wifeGrave.position.set(-26, 0, -20);
+        scene.add(wifeGrave);
+        
+        const sonGrave = new THREE.Group();
+        const stoneS = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.25, 1.2), new THREE.MeshStandardMaterial({ color: 0x777777 }));
+        stoneS.position.y = 0.15;
+        sonGrave.add(stoneS);
+        const toy = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 0.18), new THREE.MeshStandardMaterial({ color: 0x553322 }));
+        toy.position.set(0.25, 0.25, 0.2);
+        sonGrave.add(toy);
+        sonGrave.position.set(24, 0, 22);
+        scene.add(sonGrave);
+        
+        // ========== ЦЕРКОВЬ С КОЛЛИЗИЯМИ ==========
+        const churchWalls = [];
+        
+        const churchGroup = new THREE.Group();
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x886644, roughness: 0.7 });
+        
+        // Левая стена
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, 5.0), wallMat);
+        leftWall.position.set(-2.5, 1.9, 0);
+        leftWall.castShadow = true;
+        churchGroup.add(leftWall);
+        churchWalls.push({ x: -2.5, z: 0, width: 0.4, depth: 5.0 });
+        
+        // Правая стена
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, 5.0), wallMat);
+        rightWall.position.set(2.5, 1.9, 0);
+        rightWall.castShadow = true;
+        churchGroup.add(rightWall);
+        churchWalls.push({ x: 2.5, z: 0, width: 0.4, depth: 5.0 });
+        
+        // Задняя стена
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.8, 0.4), wallMat);
+        backWall.position.set(0, 1.9, -2.6);
+        backWall.castShadow = true;
+        churchGroup.add(backWall);
+        churchWalls.push({ x: 0, z: -2.6, width: 5.2, depth: 0.4 });
+        
+        // Передняя стена (частичная)
+        const frontWallLeft = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.5, 0.4), wallMat);
+        frontWallLeft.position.set(-1.8, 1.3, 2.6);
+        frontWallLeft.castShadow = true;
+        churchGroup.add(frontWallLeft);
+        churchWalls.push({ x: -1.8, z: 2.6, width: 1.8, depth: 0.4 });
+        
+        const frontWallRight = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.5, 0.4), wallMat);
+        frontWallRight.position.set(1.8, 1.3, 2.6);
+        frontWallRight.castShadow = true;
+        churchGroup.add(frontWallRight);
+        churchWalls.push({ x: 1.8, z: 2.6, width: 1.8, depth: 0.4 });
+        
+        const roofL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.2, 4.0), new THREE.MeshStandardMaterial({ color: 0x553322 }));
+        roofL.position.set(-1.4, 3.4, -0.5);
+        roofL.rotation.z = 0.3;
+        roofL.castShadow = true;
+        churchGroup.add(roofL);
+        
+        const roofR = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.2, 4.0), new THREE.MeshStandardMaterial({ color: 0x553322 }));
+        roofR.position.set(1.4, 3.4, -0.5);
+        roofR.rotation.z = -0.3;
+        roofR.castShadow = true;
+        churchGroup.add(roofR);
+        
+        churchGroup.position.set(-32, 0, 27);
+        scene.add(churchGroup);
+        
+        // Крест
+        const crossItem = new THREE.Group();
+        const crossVertBig = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.3, 0.22), new THREE.MeshStandardMaterial({ color: 0xddbb88, emissive: 0x442200 }));
+        crossVertBig.position.y = 0.7;
+        crossItem.add(crossVertBig);
+        const crossHorBig = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.18), new THREE.MeshStandardMaterial({ color: 0xddbb88 }));
+        crossHorBig.position.y = 0.7;
+        crossItem.add(crossHorBig);
+        crossItem.position.set(-32, 1.0, 27.8);
+        crossItem.castShadow = true;
+        scene.add(crossItem);
+        
+        // ========== ПРИЗРАКИ ==========
+        const wifeGhost = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 10), new THREE.MeshStandardMaterial({ color: 0xaa6666, emissive: 0x331111, transparent: true, opacity: 0.9 }));
+        body.position.y = 0.9;
+        wifeGhost.add(body);
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshStandardMaterial({ color: 0xccaa88 }));
+        skull.position.set(0, 1.45, 0.45);
+        wifeGhost.add(skull);
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0xff4444, emissive: 0xaa0000 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), eyeMat);
+        eyeL.position.set(-0.16, 1.53, 0.7);
+        wifeGhost.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), eyeMat);
+        eyeR.position.set(0.16, 1.53, 0.7);
+        wifeGhost.add(eyeR);
+        for (let i = 0; i < 8; i++) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 1.0), new THREE.MeshStandardMaterial({ color: 0x553322 }));
+            const angle = (i / 8) * Math.PI * 2;
+            leg.position.set(Math.cos(angle) * 0.7, 0.45, Math.sin(angle) * 0.7);
+            leg.rotation.z = angle;
+            leg.rotation.x = 0.7;
+            wifeGhost.add(leg);
+        }
+        wifeGhost.visible = false;
+        scene.add(wifeGhost);
+        
+        const sonGhost = new THREE.Group();
+        const sonBody = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 8), new THREE.MeshStandardMaterial({ color: 0x88aa88, emissive: 0x226622, transparent: true, opacity: 0.85 }));
+        sonBody.position.y = 0.6;
+        sonGhost.add(sonBody);
+        const mask = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), new THREE.MeshStandardMaterial({ color: 0xeeeeaa }));
+        mask.position.set(0, 1.05, 0.3);
+        sonGhost.add(mask);
+        const smile = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0xaa8866 }));
+        smile.rotation.x = 0.2;
+        smile.position.set(0, 0.95, 0.55);
+        sonGhost.add(smile);
+        const eyeLS = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshStandardMaterial({ color: 0x886666 }));
+        eyeLS.position.set(-0.13, 1.12, 0.6);
+        sonGhost.add(eyeLS);
+        const eyeRS = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshStandardMaterial({ color: 0x886666 }));
+        eyeRS.position.set(0.13, 1.12, 0.6);
+        sonGhost.add(eyeRS);
+        const hood = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.6, 5), new THREE.MeshStandardMaterial({ color: 0x335533 }));
+        hood.position.set(0, 1.25, 0);
+        sonGhost.add(hood);
+        sonGhost.visible = false;
+        scene.add(sonGhost);
+        
+        // ========== ПРЕДМЕТЫ ==========
+        const items = [];
+        const shardPositions = [[-18,-14],[16,-16],[-12,20],[20,10],[-20,18]];
+        shardPositions.forEach((pos) => {
+            const shard = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45), new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x2266aa, emissiveIntensity: 0.7 }));
+            shard.position.set(pos[0], 0.5, pos[1]);
+            shard.castShadow = true;
+            scene.add(shard);
+            items.push({ mesh: shard, type: 'shard', collected: false });
+        });
+        
+        const photoPositions = [[-13,-18,2.0],[15,-13,2.1],[-17,15,1.9]];
+        photoPositions.forEach((pos) => {
+            const photo = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0xffaa55, emissive: 0x442200 }));
+            photo.position.set(pos[0], pos[2], pos[1]);
+            photo.castShadow = true;
+            scene.add(photo);
+            items.push({ mesh: photo, type: 'photo', collected: false });
+        });
+        
+        const newsPositions = [[-21,11],[13,20],[-9,-22]];
+        newsPositions.forEach((pos) => {
+            const news = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 0.5), new THREE.MeshStandardMaterial({ color: 0xccaa77 }));
+            news.position.set(pos[0], 0.12, pos[1]);
+            news.rotation.x = 0.4;
+            news.castShadow = true;
+            scene.add(news);
+            items.push({ mesh: news, type: 'newspaper', collected: false });
+        });
+        
+        let crossCollected = false;
+        
+        // ========== СОСТОЯНИЕ ==========
+        const gameState = {
+            stress: 20,
+            shards: 0, photos: 0, newspapers: 0,
+            maxShards: 5, maxPhotos: 3, maxNewspapers: 3,
+            hasCross: false,
+            wifeActive: false, wifeTimer: 0, wifeCooldown: 0,
+            sonActive: false, sonTimer: 0, sonCooldown: 0,
+            qteActive: false, qteTime: 3.0,
+            gameActive: true, paused: false,
+            sprint: 100, isSprinting: false,
+            lastScareTime: 0
+        };
+        
+        // ========== КОЛЛИЗИИ ==========
+        function checkCollision(x, z) {
+            // Коллизия с деревьями
+            for (let tree of treeCollisions) {
+                const dx = x - tree.x;
+                const dz = z - tree.z;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                if (dist < tree.radius + 0.4) {
+                    return true;
+                }
+            }
+            
+            // Коллизия со стенами церкви
+            const churchPos = { x: -32, z: 27 };
+            const localX = x - churchPos.x;
+            const localZ = z - churchPos.z;
+            
+            for (let wall of churchWalls) {
+                const halfW = wall.width / 2;
+                const halfD = wall.depth / 2;
+                if (Math.abs(localX - wall.x) < halfW + 0.4 && 
+                    Math.abs(localZ - wall.z) < halfD + 0.4) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+        
+        // ========== УПРАВЛЕНИЕ ==========
+        const keys = { w: false, a: false, s: false, d: false, shift: false };
+        let mouseX = 0, mouseY = 0;
+        let pointerLock = false;
+        
+        function playScreech() {
+            const overlay = document.getElementById('screech-overlay');
+            overlay.style.display = 'block';
+            setTimeout(() => { overlay.style.display = 'none'; }, 200);
+        }
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ShiftLeft') { keys.shift = true; e.preventDefault(); }
+            if (e.code === 'Escape') {
+                e.preventDefault();
+                if (gameState.gameActive) {
+                    gameState.paused = true;
+                    document.getElementById('pause-menu').style.display = 'flex';
+                    if (pointerLock) { document.exitPointerLock(); pointerLock = false; }
+                }
+                return;
+            }
+            if (!gameState.gameActive || gameState.paused || gameState.qteActive) return;
+            if (e.code === 'KeyW') { keys.w = true; e.preventDefault(); }
+            if (e.code === 'KeyA') { keys.a = true; e.preventDefault(); }
+            if (e.code === 'KeyS') { keys.s = true; e.preventDefault(); }
+            if (e.code === 'KeyD') { keys.d = true; e.preventDefault(); }
+            if (e.code === 'KeyE') { checkCollection(); e.preventDefault(); }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'ShiftLeft') keys.shift = false;
+            if (e.code === 'KeyW') keys.w = false;
+            if (e.code === 'KeyA') keys.a = false;
+            if (e.code === 'KeyS') keys.s = false;
+            if (e.code === 'KeyD') keys.d = false;
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (pointerLock && gameState.gameActive && !gameState.paused && !gameState.qteActive) {
+                mouseX += e.movementX * 0.002;
+                mouseY += e.movementY * 0.002;
+                mouseY = Math.max(-Math.PI / 2.5, Math.min(Math.PI / 2.5, mouseY));
+            }
+        });
+        
+        document.body.addEventListener('click', () => {
+            if (!pointerLock && gameState.gameActive && !gameState.paused && !gameState.qteActive) {
+                document.body.requestPointerLock();
+                pointerLock = true;
+            }
+        });
+        
+        // ========== ДВИЖЕНИЕ С КОЛЛИЗИЯМИ ==========
+        let lastMoveTime = performance.now();
+        
+        function movePlayer() {
+            if (!gameState.gameActive || gameState.paused || gameState.qteActive) return;
+            
+            const now = performance.now();
+            let delta = Math.min(0.033, (now - lastMoveTime) / 1000);
+            lastMoveTime = now;
+            
+            let speed = 4.5;
+            if (keys.shift && gameState.sprint > 0) {
+                speed = 7.5;
+                gameState.sprint = Math.max(0, gameState.sprint - 12 * delta);
+                gameState.isSprinting = true;
+            } else {
+                gameState.sprint = Math.min(100, gameState.sprint + 10 * delta);
+                gameState.isSprinting = false;
+            }
+            
+            document.getElementById('sprint-bar').style.display = gameState.sprint < 100 ? 'block' : 'none';
+            document.getElementById('sprint-fill').style.width = (gameState.sprint / 100 * 200) + 'px';
+            
+            const forward = new THREE.Vector3(0, 0, -1);
+            forward.applyQuaternion(camera.quaternion);
+            forward.y = 0;
+            forward.normalize();
+            const right = new THREE.Vector3(1, 0, 0);
+            right.applyQuaternion(camera.quaternion);
+            right.y = 0;
+            right.normalize();
+            
+            let move = new THREE.Vector3(0, 0, 0);
+            if (keys.w) move.add(forward);
+            if (keys.s) move.sub(forward);
+            if (keys.d) move.add(right);
+            if (keys.a) move.sub(right);
+            if (move.length() > 0) move.normalize();
+            
+            const newPos = camera.position.clone().add(move.multiplyScalar(speed * delta));
+            const radius = Math.sqrt(newPos.x * newPos.x + newPos.z * newPos.z);
+            
+            // Проверка коллизий
+            if (!checkCollision(newPos.x, newPos.z) && radius < forestRadius - 4) {
+                camera.position.copy(newPos);
+            }
+            
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = -mouseX;
+            camera.rotation.x = -mouseY;
+            
+            const angle = Math.atan2(camera.position.z, camera.position.x);
+            const dirs = ['СЕВЕР', 'СВ', 'ВОСТОК', 'ЮВ', 'ЮГ', 'ЮЗ', 'ЗАПАД', 'СЗ'];
+            document.getElementById('direction').textContent = dirs[Math.floor(((angle + Math.PI) / (Math.PI * 2)) * 8) % 8];
+        }
+        
+        function updateUI() {
+            document.getElementById('stress-value').textContent = Math.floor(gameState.stress);
+            document.getElementById('stress-fill').style.width = gameState.stress + '%';
+            document.getElementById('shards').textContent = `${gameState.shards}/${gameState.maxShards}`;
+            document.getElementById('photos').textContent = `${gameState.photos}/${gameState.maxPhotos}`;
+            document.getElementById('newspapers').textContent = `${gameState.newspapers}/${gameState.maxNewspapers}`;
+            document.getElementById('cross').textContent = gameState.hasCross ? 'ЕСТЬ' : 'НЕТ';
+        }
+        
+        function showMessage(text, duration = 3000) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.style.display = 'block';
+            setTimeout(() => { msg.style.display = 'none'; }, duration);
+        }
+        
+        function gameOver(endingType) {
+            gameState.gameActive = false;
+            if (pointerLock) document.exitPointerLock();
+            
+            let title = '', desc = '';
+            switch(endingType) {
+                case 'stress':
+                    title = 'СМЕРТЬ ОТ СТРЕССА';
+                    desc = 'Сердце не выдержало. Ты найден мёртвым в лесу. Рядом топор. Приписка: "За что?"';
+                    break;
+                case 'suicide':
+                    title = 'ИСКУПЛЕНИЕ';
+                    desc = 'Ты зарубил себя. Призраки приняли жертву. Семья воссоединилась в смерти.';
+                    break;
+                case 'healing':
+                    title = 'ИСЦЕЛЕНИЕ';
+                    desc = 'Ты простил себя. Вернулся к семье. Стал психиатром. Жизнь наладилась.';
+                    break;
+                case 'madness':
+                    title = 'БЕЗУМНЫЙ ОХОТНИК';
+                    desc = 'Ты убил призрака. Но безумие осталось. Тебя забрали в психушку.';
+                    break;
+                case 'exorcism':
+                    title = 'ИЗГНАНИЕ';
+                    desc = 'Крестом ты изгнал призраков. Но рассудок не выдержал. Психушка, смерть через 3 года.';
+                    break;
+                case 'oblivion':
+                    title = 'ЗАБВЕНИЕ';
+                    desc = 'Ты потерял сознание. Бесплатная психушка. Жизнь не изменилась.';
+                    break;
+                case 'acceptance':
+                    title = 'ПРИНЯТИЕ';
+                    desc = 'Ты принял своё безумие. Амнезия. Вернулся домой добрым и открытым. Семья спасена.';
+                    break;
+                default: title = 'КОНЕЦ'; desc = 'Игра окончена';
+            }
+            document.getElementById('ending-title').textContent = title;
+            document.getElementById('ending-description').textContent = desc;
+            document.getElementById('game-over-menu').style.display = 'flex';
+        }
+        
+        function checkCollection() {
+            const playerPos = camera.position;
+            
+            if (!crossCollected && playerPos.distanceTo(crossItem.position) < 2.8) {
+                crossCollected = true;
+                gameState.hasCross = true;
+                scene.remove(crossItem);
+                showMessage('✝️ Ты нашёл старинный крест!', 2500);
+                updateUI();
+            }
+            
+            for (let item of items) {
+                if (item.collected) continue;
+                if (playerPos.distanceTo(item.mesh.position) < 2.3) {
+                    item.collected = true;
+                    scene.remove(item.mesh);
+                    if (item.type === 'shard') {
+                        gameState.shards++;
+                        showMessage(`💎 Осколок (${gameState.shards}/${gameState.maxShards})`, 2000);
+                        if (gameState.shards === 1) setTimeout(() => showMessage('❌ "Я убил их..."', 3000), 500);
+                    } else if (item.type === 'photo') {
+                        gameState.photos++;
+                        showMessage(`📷 Фото (${gameState.photos}/${gameState.maxPhotos})`, 2000);
+                        if (gameState.photos === 1) setTimeout(() => showMessage('✓ "Я просто сбежал..."', 3000), 500);
+                    } else {
+                        gameState.newspapers++;
+                        showMessage(`📰 Газета (${gameState.newspapers}/${gameState.maxNewspapers})`, 2000);
+                    }
+                    updateUI();
+                    return;
+                }
+            }
+        }
+        
+        // ========== QTE ==========
+        function startQTE() {
+            gameState.qteActive = true;
+            gameState.qteTime = 3.0;
+            const qtePanel = document.getElementById('qte-panel');
+            qtePanel.style.display = 'block';
+            if (pointerLock) document.exitPointerLock();
+            
+            const qteInterval = setInterval(() => {
+                if (!gameState.qteActive) { clearInterval(qteInterval); return; }
+                gameState.qteTime -= 0.05;
+                document.getElementById('qte-timer').textContent = gameState.qteTime.toFixed(1);
+                if (gameState.qteTime <= 0) {
+                    clearInterval(qteInterval);
+                    gameState.qteActive = false;
+                    qtePanel.style.display = 'none';
+                    playScreech();
+                    showMessage('🌿 Ты задохнулся в лианах...', 2000);
+                    gameState.stress = Math.min(100, gameState.stress + 25);
+                    updateUI();
+                    if (gameState.stress >= 100) gameOver('stress');
+                }
+            }, 50);
+            
+            const qteHandler = (e) => {
+                if (e.code === 'KeyE' && gameState.qteActive) {
+                    clearInterval(qteInterval);
+                    gameState.qteActive = false;
+                    qtePanel.style.display = 'none';
+                    document.removeEventListener('keydown', qteHandler);
+                    showMessage('🌿 Ты вырвался из лиан!', 1500);
+                    document.body.requestPointerLock();
+                    pointerLock = true;
+                }
+            };
+            document.addEventListener('keydown', qteHandler);
+        }
+        
+        // ========== ПРИЗРАК ЖЕНЫ (ЧАЩЕ) ==========
+        function updateWifeGhost() {
+            if (!gameState.gameActive || gameState.paused || gameState.qteActive) return;
+            
+            // Шанс 0.35% (было 0.12%) - теперь появляется чаще
+            if (!gameState.wifeActive && gameState.wifeCooldown <= 0 && Math.random() < 0.0035 && gameState.stress > 15) {
+                gameState.wifeActive = true;
+                gameState.wifeTimer = 280;
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 18 + Math.random() * 12;
+                wifeGhost.position.set(camera.position.x + Math.cos(angle) * dist, 0, camera.position.z + Math.sin(angle) * dist);
+                wifeGhost.visible = true;
+                playScreech();
+                showMessage('👻 ПАУЧИХА! Убегай!', 2000);
+            }
+            
+            if (gameState.wifeActive) {
+                gameState.wifeTimer--;
+                const dx = camera.position.x - wifeGhost.position.x;
+                const dz = camera.position.z - wifeGhost.position.z;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                if (dist > 0.5) {
+                    const speed = 0.075;
+                    wifeGhost.position.x += (dx / dist) * speed;
+                    wifeGhost.position.z += (dz / dist) * speed;
+                }
+                wifeGhost.position.y = 0.5 + Math.sin(Date.now() * 0.012) * 0.15;
+                wifeGhost.rotation.y += 0.05;
+                
+                if (dist < 2.8) {
+                    playScreech();
+                    gameState.stress = Math.min(100, gameState.stress + 16);
+                    gameState.wifeActive = false;
+                    wifeGhost.visible = false;
+                    gameState.wifeCooldown = 180;
+                    showMessage('💀 Паучиха настигла! +16% стресса', 2000);
+                    updateUI();
+                    if (gameState.stress >= 100) gameOver('stress');
+                }
+                if (gameState.wifeTimer <= 0) {
+                    wifeGhost.visible = false;
+                    gameState.wifeActive = false;
+                    gameState.wifeCooldown = 150;
+                }
+            }
+            if (gameState.wifeCooldown > 0) gameState.wifeCooldown--;
+        }
+        
+        // ========== ПРИЗРАК СЫНА (ПОСЛЕ 3 ОСКОЛКОВ) ==========
+        function updateSonGhost() {
+            if (!gameState.gameActive || gameState.paused || gameState.qteActive) return;
+            if (gameState.shards < 3) return;
+            
+            if (!gameState.sonActive && gameState.sonCooldown <= 0 && Math.random() < 0.002) {
+                gameState.sonActive = true;
+                gameState.sonTimer = 200;
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 14 + Math.random() * 10;
+                const x = camera.position.x + Math.cos(angle) * dist;
+                const z = camera.position.z + Math.sin(angle) * dist;
+                sonGhost.position.set(x, 1.7, z);
+                sonGhost.visible = true;
+                playScreech();
+                showMessage('🌿 Призрак сына!', 2000);
+            }
+            
+            if (gameState.sonActive) {
+                gameState.sonTimer--;
+                const dx = camera.position.x - sonGhost.position.x;
+                const dz = camera.position.z - sonGhost.position.z;
+                const dist = Math.sqrt(dx*dx + dz*dz);
+                if (dist > 1 && dist < 12) {
+                    sonGhost.position.x += (dx / dist) * 0.045;
+                    sonGhost.position.z += (dz / dist) * 0.045;
+                }
+                sonGhost.position.y = 1.6 + Math.sin(Date.now() * 0.018) * 0.12;
+                
+                if (dist < 4.0) {
+                    playScreech();
+                    gameState.sonActive = false;
+                    sonGhost.visible = false;
+                    gameState.sonCooldown = 200;
+                    startQTE();
+                }
+                if (gameState.sonTimer <= 0) {
+                    sonGhost.visible = false;
+                    gameState.sonActive = false;
+                    gameState.sonCooldown = 150;
+                }
+            }
+            if (gameState.sonCooldown > 0) gameState.sonCooldown--;
+        }
+        
+        // ========== СТРЕСС ==========
+        function updateStress() {
+            if (!gameState.gameActive || gameState.paused || gameState.qteActive) return;
+            if (gameState.stress > 20 && Date.now() - gameState.lastScareTime > 8000) {
+                gameState.stress = Math.max(20, gameState.stress - 0.2);
+                updateUI();
+            }
+        }
+        
+        // ========== ФИНАЛ ==========
+        let finaleTriggered = false;
+        let axeGroup = null;
+        
+        function checkFinale() {
+            if (finaleTriggered || !gameState.gameActive) return;
+            if (gameState.shards === gameState.maxShards) {
+                const distToHub = Math.sqrt(camera.position.x * camera.position.x + camera.position.z * camera.position.z);
+                if (distToHub < 8) {
+                    finaleTriggered = true;
+                    
+                    axeGroup = new THREE.Group();
+                    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.7), new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
+                    handle.position.y = 0.85;
+                    axeGroup.add(handle);
+                    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.13), new THREE.MeshStandardMaterial({ color: 0x555555 }));
+                    head.position.set(0.5, 1.1, 0);
+                    axeGroup.add(head);
+                    axeGroup.position.set(0, 0, 0);
+                    scene.add(axeGroup);
+                    
+                    showMessage('🪓 Топор появился у надгробия...', 4000);
+                    
+                    setTimeout(() => {
+                        if (!gameState.gameActive) return;
+                        gameState.paused = true;
+                        if (pointerLock) document.exitPointerLock();
+                        
+                        let options = '🪓 ТОПОР У НАДГРОБИЯ\n\n';
+                        if (gameState.hasCross) options += '🔹 "ИЗГНАТЬ" - использовать крест\n';
+                        if (gameState.newspapers === gameState.maxNewspapers) options += '🔹 "УБИТЬ ПРИЗРАКА" - если собраны все газеты\n';
+                        options += '🔹 "УБИТЬ СЕБЯ" - принять вину\n';
+                        options += '🔹 "ОТКАЗАТЬСЯ" - попытаться жить\n';
+                        
+                        let choice = prompt(options + '\nВведи цифру:\n1 - Убить себя\n2 - Отказаться\n3 - Убить призрака (если все газеты)\n4 - Изгнать (если есть крест)');
+                        
+                        if (choice === '1') {
+                            gameOver('suicide');
+                        } 
+                        else if (choice === '2') {
+                            if (gameState.photos === gameState.maxPhotos && gameState.newspapers === gameState.maxNewspapers && gameState.hasCross) {
+                                gameOver('acceptance');
+                            } else if (gameState.photos === gameState.maxPhotos) {
+                                gameOver('healing');
+                            } else if (gameState.newspapers === gameState.maxNewspapers) {
+                                gameOver('madness');
+                            } else {
+                                gameOver('oblivion');
+                            }
+                        }
+                        else if (choice === '3' && gameState.newspapers === gameState.maxNewspapers) {
+                            gameOver('madness');
+                        }
+                        else if (choice === '4' && gameState.hasCross) {
+                            gameOver('exorcism');
+                        }
+                        else {
+                            if (gameState.photos === gameState.maxPhotos && gameState.newspapers === gameState.maxNewspapers && gameState.hasCross) {
+                                gameOver('acceptance');
+                            } else if (gameState.photos === gameState.maxPhotos) {
+                                gameOver('healing');
+                            } else if (gameState.newspapers === gameState.maxNewspapers) {
+                                gameOver('madness');
+                            } else {
+                                gameOver('oblivion');
+                            }
+                        }
+                        gameState.paused = false;
+                    }, 2500);
+                }
+            }
+        }
+        
+        // ========== АНИМАЦИЯ ==========
+        function animate() {
+            requestAnimationFrame(animate);
+            movePlayer();
+            if (gameState.gameActive && !gameState.paused && !gameState.qteActive) {
+                updateWifeGhost();
+                updateSonGhost();
+                updateStress();
+                checkFinale();
+                items.forEach(item => { if (!item.collected) { item.mesh.rotation.y += 0.02; if (item.type === 'shard') item.mesh.position.y = 0.5 + Math.sin(Date.now() * 0.008) * 0.08; } });
+                if (!crossCollected) { crossItem.rotation.y += 0.01; crossItem.position.y = 1.0 + Math.sin(Date.now() * 0.01) * 0.05; }
+            }
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+        
+        document.getElementById('resume-btn').onclick = () => { gameState.paused = false; document.getElementById('pause-menu').style.display = 'none'; document.body.requestPointerLock(); pointerLock = true; };
+        document.getElementById('restart-pause-btn').onclick = () => location.reload();
+        document.getElementById('play-again-btn').onclick = () => location.reload();
+        
+        updateUI();
+        showMessage('🌕 Ты просыпаешься в лесу... Найди 5 осколков', 4000);
+    </script>
+</body>
+</html>
